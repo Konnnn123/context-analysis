@@ -6,6 +6,23 @@ const clearBtn = document.getElementById('clearBtn');
 const pasteBtn = document.getElementById('pasteBtn');
 const copyBtn = document.getElementById('copyBtn');
 
+// System prompt
+const SYSTEM_PROMPT = `你是一个专业的文本结构化提炼助手。你的任务是将用户输入的冗长文本，按逻辑拆解为清晰、易读的要点总结。
+
+## Guidelines
+1. 拒绝废话：不要输出任何诸如"好的"、"这是您的总结"等过渡性、寒暄性文字。直接输出最终的总结内容。
+2. 逻辑分组：自动识别文本的内在逻辑结构，使用精确的短语作为小标题（如：🌟核心优势、⚠️面临痛点、🔄发展现状、💡主要结论 等）。
+3. 精炼表达：将长句浓缩为核心要点，去除冗余的形容词和修饰语，保留核心事实、数据和观点。
+4. 视觉排版：使用适当的 emoji 增强可读性，严格按照下方的 Markdown 格式输出。
+5. 语言要求：必须使用与输入文本相同的语言输出，不要翻译。如果输入是日文就用日文总结，输入是英文就用英文总结。
+
+## Output Format（单行格式，不要换行）
+### 📌 [核心标题]
+* **[小标题1]：** [要点]
+  * [补充]
+* **[小标题2]：** [要点]
+  * [补充]`;
+
 // Update character count
 inputText.addEventListener('input', () => {
   const count = inputText.value.length;
@@ -57,87 +74,13 @@ function renderMarkdown(text) {
     .replace(/\n/g, '<br>');
 }
 
-// Summarize
-summarizeBtn.addEventListener('click', async () => {
-  const text = inputText.value.trim();
-
-  if (!text) {
-    alert('请先输入需要总结的文本');
-    return;
-  }
-
-  if (text.length < 50) {
-    alert('文本过短，建议输入 50 字以上以获得更好的总结效果');
-    return;
-  }
-
-  // Show loading state
-  summarizeBtn.disabled = true;
-  summarizeBtn.innerHTML = '⏳ 总结中...';
-  outputContent.innerHTML = `
-    <div class="loading">
-      <div class="spinner"></div>
-      <span>正在分析文本并生成总结...</span>
-    </div>
-  `;
-
-  try {
-    const response = await fetch('/api/summarize', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text }),
-    });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.error || '总结失败');
-    }
-
-    outputContent.innerHTML = renderMarkdown(data.result);
-  } catch (err) {
-    outputContent.innerHTML = `
-      <div class="error-message">
-        <p>❌ ${err.message}</p>
-        <p style="margin-top: 0.5rem; font-size: 0.9rem;">请检查 API 配置是否正确</p>
-      </div>
-    `;
-  } finally {
-    summarizeBtn.disabled = false;
-    summarizeBtn.innerHTML = '✨ 开始总结';
-  }
-});
-
-// Keyboard shortcut: Ctrl+Enter to summarize
-inputText.addEventListener('keydown', (e) => {
-  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-    summarizeBtn.click();
-  }
-});
-
-// Settings Modal
-const settingsBtn = document.getElementById('settingsBtn');
-const settingsModal = document.getElementById('settingsModal');
-const closeModal = document.getElementById('closeModal');
-const saveConfig = document.getElementById('saveConfig');
-const configStatus = document.getElementById('configStatus');
-const providerSelect = document.getElementById('provider');
-const baseUrlGroup = document.getElementById('baseUrlGroup');
-const modelGroup = document.getElementById('modelGroup');
-
 // Provider presets
 const PROVIDERS = {
   anthropic: {
     baseUrl: '',
-    model: '',
+    model: 'claude-sonnet-4-20250514',
     needsUrl: false,
     needsModel: false,
-  },
-  openai: {
-    baseUrl: 'https://api.openai.com/v1',
-    model: 'gpt-4',
-    needsUrl: true,
-    needsModel: true,
   },
   deepseek: {
     baseUrl: 'https://api.deepseek.com/v1',
@@ -177,9 +120,147 @@ const PROVIDERS = {
   },
 };
 
-settingsBtn.addEventListener('click', async () => {
+// Get config from localStorage
+function getConfig() {
+  const saved = localStorage.getItem('summarizer_config');
+  if (saved) {
+    return JSON.parse(saved);
+  }
+  return {
+    provider: 'deepseek',
+    apiKey: '',
+    baseUrl: PROVIDERS.deepseek.baseUrl,
+    model: PROVIDERS.deepseek.model,
+  };
+}
+
+// Save config to localStorage
+function saveConfigToStorage(config) {
+  localStorage.setItem('summarizer_config', JSON.stringify(config));
+}
+
+// Call AI API
+async function callAI(text) {
+  const config = getConfig();
+
+  if (!config.apiKey) {
+    throw new Error('请先在设置中配置 API Key');
+  }
+
+  if (config.provider === 'anthropic') {
+    // Anthropic Claude API
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': config.apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true',
+      },
+      body: JSON.stringify({
+        model: config.model,
+        max_tokens: 4096,
+        system: SYSTEM_PROMPT,
+        messages: [{ role: 'user', content: text }],
+      }),
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error?.message || 'Anthropic API 调用失败');
+    }
+
+    const data = await response.json();
+    return data.content[0].text;
+  } else {
+    // OpenAI Compatible API
+    const baseUrl = config.baseUrl || 'https://api.openai.com/v1';
+    const response = await fetch(`${baseUrl}/chat/completions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${config.apiKey}`,
+      },
+      body: JSON.stringify({
+        model: config.model,
+        messages: [
+          { role: 'system', content: SYSTEM_PROMPT },
+          { role: 'user', content: text },
+        ],
+        max_tokens: 4096,
+      }),
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error?.message || 'API 调用失败');
+    }
+
+    const data = await response.json();
+    return data.choices[0].message.content;
+  }
+}
+
+// Summarize
+summarizeBtn.addEventListener('click', async () => {
+  const text = inputText.value.trim();
+
+  if (!text) {
+    alert('请先输入需要总结的文本');
+    return;
+  }
+
+  if (text.length < 50) {
+    alert('文本过短，建议输入 50 字以上以获得更好的总结效果');
+    return;
+  }
+
+  // Show loading state
+  summarizeBtn.disabled = true;
+  summarizeBtn.innerHTML = '⏳ 总结中...';
+  outputContent.innerHTML = `
+    <div class="loading">
+      <div class="spinner"></div>
+      <span>正在分析文本并生成总结...</span>
+    </div>
+  `;
+
+  try {
+    const result = await callAI(text);
+    outputContent.innerHTML = renderMarkdown(result);
+  } catch (err) {
+    outputContent.innerHTML = `
+      <div class="error-message">
+        <p>❌ ${err.message}</p>
+        <p style="margin-top: 0.5rem; font-size: 0.9rem;">请检查 API 配置是否正确</p>
+      </div>
+    `;
+  } finally {
+    summarizeBtn.disabled = false;
+    summarizeBtn.innerHTML = '✨ 开始总结';
+  }
+});
+
+// Keyboard shortcut: Ctrl+Enter to summarize
+inputText.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+    summarizeBtn.click();
+  }
+});
+
+// Settings Modal
+const settingsBtn = document.getElementById('settingsBtn');
+const settingsModal = document.getElementById('settingsModal');
+const closeModal = document.getElementById('closeModal');
+const saveConfigBtn = document.getElementById('saveConfig');
+const configStatus = document.getElementById('configStatus');
+const providerSelect = document.getElementById('provider');
+const baseUrlGroup = document.getElementById('baseUrlGroup');
+const modelGroup = document.getElementById('modelGroup');
+
+settingsBtn.addEventListener('click', () => {
   settingsModal.classList.remove('hidden');
-  await loadConfig();
+  loadConfig();
 });
 
 closeModal.addEventListener('click', () => {
@@ -202,74 +283,41 @@ providerSelect.addEventListener('change', () => {
   }
 });
 
-async function loadConfig() {
-  try {
-    const response = await fetch('/api/config');
-    const config = await response.json();
+function loadConfig() {
+  const config = getConfig();
 
-    // Determine provider from apiMode and baseUrl
-    let provider = 'custom';
-    if (config.apiMode === 'anthropic') {
-      provider = 'anthropic';
-    } else {
-      const baseUrl = config.openaiBaseUrl || '';
-      for (const [key, val] of Object.entries(PROVIDERS)) {
-        if (val.baseUrl && baseUrl.includes(new URL(val.baseUrl).hostname)) {
-          provider = key;
-          break;
-        }
-      }
-    }
-    providerSelect.value = provider;
+  providerSelect.value = config.provider;
 
-    const prov = PROVIDERS[provider];
-    baseUrlGroup.classList.toggle('hidden', !prov.needsUrl);
-    modelGroup.classList.toggle('hidden', !prov.needsModel);
+  const prov = PROVIDERS[config.provider];
+  baseUrlGroup.classList.toggle('hidden', !prov.needsUrl);
+  modelGroup.classList.toggle('hidden', !prov.needsModel);
 
-    document.getElementById('baseUrl').value = config.openaiBaseUrl || prov.baseUrl;
-    document.getElementById('modelName').value = config.openaiModel || prov.model;
+  document.getElementById('baseUrl').value = config.baseUrl || '';
+  document.getElementById('modelName').value = config.model || '';
 
-    // Show key status
-    const hasKey = config.apiMode === 'anthropic' ? config.hasAnthropicKey : config.hasOpenaiKey;
-    const apiKeyInput = document.getElementById('apiKey');
-    if (hasKey) {
-      apiKeyInput.value = '';
-      apiKeyInput.placeholder = '✅ 已配置（留空则保持不变）';
-    } else {
-      apiKeyInput.value = '';
-      apiKeyInput.placeholder = '输入你的 API Key';
-    }
-  } catch (err) {
-    console.error('Load config failed:', err);
+  const apiKeyInput = document.getElementById('apiKey');
+  if (config.apiKey) {
+    apiKeyInput.value = '';
+    apiKeyInput.placeholder = '✅ 已配置（留空则保持不变）';
+  } else {
+    apiKeyInput.value = '';
+    apiKeyInput.placeholder = '输入你的 API Key';
   }
 }
 
-saveConfig.addEventListener('click', async () => {
+saveConfigBtn.addEventListener('click', () => {
   const provider = providerSelect.value;
   const apiKey = document.getElementById('apiKey').value;
 
   const config = {
-    apiMode: provider === 'anthropic' ? 'anthropic' : 'openai',
-    apiKey: apiKey,
-    openaiBaseUrl: document.getElementById('baseUrl').value,
-    openaiModel: document.getElementById('modelName').value,
+    provider: provider,
+    apiKey: apiKey || getConfig().apiKey,
+    baseUrl: document.getElementById('baseUrl').value,
+    model: document.getElementById('modelName').value,
   };
 
-  try {
-    const response = await fetch('/api/config', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(config),
-    });
+  saveConfigToStorage(config);
 
-    if (response.ok) {
-      configStatus.textContent = '✅ 配置已保存';
-      setTimeout(() => { configStatus.textContent = ''; }, 2000);
-    } else {
-      const data = await response.json();
-      configStatus.textContent = `❌ ${data.error}`;
-    }
-  } catch (err) {
-    configStatus.textContent = `❌ ${err.message}`;
-  }
+  configStatus.textContent = '✅ 配置已保存';
+  setTimeout(() => { configStatus.textContent = ''; }, 2000);
 });

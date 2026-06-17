@@ -1,78 +1,50 @@
 # 📝 长文字要点总结工具
 
-基于 AI API 的文本结构化提炼助手，将冗长文本自动转化为清晰的要点总结。
+纯前端的文本结构化提炼助手，将冗长文本自动转化为清晰的要点总结。
 
 ## ✨ 功能特点
 
-- 🌐 Web 界面，浏览器直接使用
-- 🤖 支持 Claude / OpenAI 兼容 API
+- 🌐 纯前端，无需服务器
+- 🤖 支持 DeepSeek / MiMo / 通义千问 / Moonshot / 智谱 / Claude / OpenAI
 - 🌏 自动识别中英文，输出对应语言
 - 📋 一键复制结果
 - ⌨️ 支持 Ctrl+Enter 快捷键
+- 💾 配置保存在浏览器本地
 
-## 🚀 快速开始
+## 🚀 使用方式
 
-### 1. 安装依赖
+### 在线使用
 
-```bash
-npm install
-```
+直接访问 https://contextanalysis.netlify.app
 
-### 2. 配置 API
+### 本地使用
 
-复制 `.env.example` 为 `.env`，填入你的 API Key：
+直接打开 `public/index.html` 即可，无需安装任何依赖。
 
-```bash
-cp .env.example .env
-```
+## 🔧 支持的服务商
 
-编辑 `.env` 文件：
-
-```env
-# 方式一：使用 Anthropic Claude（推荐）
-API_MODE=anthropic
-ANTHROPIC_API_KEY=sk-ant-xxxxx
-
-# 方式二：使用 OpenAI 兼容 API（如 DeepSeek、通义千问等）
-API_MODE=openai
-OPENAI_API_KEY=sk-xxxxx
-OPENAI_BASE_URL=https://api.deepseek.com/v1
-OPENAI_MODEL=deepseek-chat
-```
-
-### 3. 启动服务
-
-```bash
-npm start
-```
-
-访问 http://localhost:3000 即可使用。
+| 服务商 | 说明 |
+|--------|------|
+| DeepSeek | `https://api.deepseek.com/v1` |
+| MiMo (小米) | `https://api.xiaomi.com/v1` |
+| 通义千问 | `https://dashscope.aliyuncs.com/compatible-mode/v1` |
+| Moonshot (Kimi) | `https://api.moonshot.cn/v1` |
+| 智谱 GLM | `https://open.bigmodel.cn/api/paas/v4` |
+| Anthropic Claude | 官方 API |
+| OpenAI | 官方 API |
+| 自定义 | 兼容 OpenAI 格式的任意 API |
 
 ## 📁 项目结构
 
 ```
 长文字要点总结工具/
-├── server.js           # 后端服务
-├── package.json        # 依赖配置
-├── .env.example        # 环境变量示例
-├── .env                # 环境变量（需自行创建）
+├── public/
+│   ├── index.html      # 前端页面
+│   ├── style.css       # 样式文件
+│   └── app.js          # 前端逻辑
 ├── README.md           # 说明文档
-└── public/
-    ├── index.html      # 前端页面
-    ├── style.css       # 样式文件
-    └── app.js          # 前端逻辑
+└── .gitignore
 ```
-
-## 🔧 配置说明
-
-| 变量 | 说明 | 默认值 |
-|------|------|--------|
-| `API_MODE` | API 模式：`anthropic` 或 `openai` | `anthropic` |
-| `ANTHROPIC_API_KEY` | Claude API Key | - |
-| `OPENAI_API_KEY` | OpenAI 兼容 API Key | - |
-| `OPENAI_BASE_URL` | API 基础 URL | `https://api.openai.com/v1` |
-| `OPENAI_MODEL` | 模型名称 | `gpt-4` |
-| `PORT` | 服务端口 | `3000` |
 
 ## 📝 License
 
