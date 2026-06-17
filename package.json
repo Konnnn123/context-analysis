@@ -1,0 +1,15 @@
+{
+  "name": "text-summarizer",
+  "version": "1.0.0",
+  "description": "长文字要点总结工具 - 基于 AI API 的文本结构化提炼助手",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "dotenv": "^16.3.1",
+    "@anthropic-ai/sdk": "^0.24.0"
+  }
+}

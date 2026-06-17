@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>长文字要点总结工具</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="header-top">
+        <div>
+          <h1>📝 长文字要点总结工具</h1>
+          <p class="subtitle">粘贴文本，一键生成结构化要点总结</p>
+        </div>
+        <button id="settingsBtn" class="btn btn-secondary" title="API 配置">
+          ⚙️ 设置
+        </button>
+      </div>
+    </header>
+
+    <main class="editor-panel">
+      <div class="panel input-panel">
+        <div class="panel-header">
+          <span class="panel-title">📥 输入文本</span>
+          <span class="char-count" id="charCount">0 字</span>
+        </div>
+        <textarea
+          id="inputText"
+          placeholder="在此粘贴需要总结的长文本..."
+          rows="12"
+        ></textarea>
+        <div class="panel-actions">
+          <button id="clearBtn" class="btn btn-secondary" title="清空输入">
+            🗑️ 清空
+          </button>
+          <button id="pasteBtn" class="btn btn-secondary" title="从剪贴板粘贴">
+            📋 粘贴
+          </button>
+          <button id="summarizeBtn" class="btn btn-primary">
+            ✨ 开始总结
+          </button>
+        </div>
+      </div>
+
+      <div class="panel output-panel">
+        <div class="panel-header">
+          <span class="panel-title">📤 总结结果</span>
+          <button id="copyBtn" class="btn-icon" title="复制结果">
+            📋
+          </button>
+        </div>
+        <div id="outputContent" class="output-content">
+          <div class="placeholder">
+            <span class="placeholder-icon">🎯</span>
+            <span>总结结果将显示在这里</span>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer>
+      <p>💡 提示：支持中英文文本，自动识别语言并生成对应语言的总结</p>
+    </footer>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>⚙️ API 配置</h2>
+        <button id="closeModal" class="btn-icon">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>服务商</label>
+          <select id="provider">
+            <option value="anthropic">Anthropic Claude</option>
+            <option value="openai">OpenAI</option>
+            <option value="deepseek">DeepSeek</option>
+            <option value="mimo">MiMo (小米)</option>
+            <option value="qwen">通义千问</option>
+            <option value="moonshot">Moonshot (Kimi)</option>
+            <option value="zhipu">智谱 GLM</option>
+            <option value="custom">自定义</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>API Key</label>
+          <input type="password" id="apiKey" placeholder="输入你的 API Key">
+        </div>
+        <div class="form-group hidden" id="baseUrlGroup">
+          <label>Base URL</label>
+          <input type="text" id="baseUrl" placeholder="https://api.xxx.com/v1">
+        </div>
+        <div class="form-group hidden" id="modelGroup">
+          <label>模型名称</label>
+          <input type="text" id="modelName" placeholder="模型名称">
+        </div>
+
+        <div class="modal-footer">
+          <button id="saveConfig" class="btn btn-primary">💾 保存配置</button>
+          <span id="configStatus"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
